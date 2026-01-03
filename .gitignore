@@ -1,0 +1,61 @@
+# macOS
+.DS_Store
+
+# Windows関連
+Thumbs.db
+Desktop.ini
+
+# OrbStack関連
+.orbstack/
+.orbstack-env/
+.orbstack-env.lock
+.orbstack-env.lock.json
+.orbstack-env.lock.json.lock
+.orbstack-env.lock.json.lock.json
+.orbstack-env.lock.json.lock.json.lock
+.orbstack-env.lock.json.lock.json.lock.json
+.orbstack-env.lock.json.lock.json.lock.json.lock
+.orbstack-env.lock.json.lock.json.lock.json.lock.json
+
+# Tailscale関連
+.tailscale/
+.tailscale-env/
+.tailscale-env.lock
+.tailscale-env.lock.json
+.tailscale-env.lock.json.lock
+.tailscale-env.lock.json.lock.json
+.tailscale-env.lock.json.lock.json.lock
+.tailscale-env.lock.json.lock.json.lock.json
+.tailscale-env.lock.json.lock.json.lock.json.lock
+
+# Cloudflare関連
+.cloudflare/
+.cloudflare-env/
+.cloudflare-env.lock
+.cloudflare-env.lock.json
+.cloudflare-env.lock.json.lock
+.cloudflare-env.lock.json.lock.json
+.cloudflare-env.lock.json.lock.json.lock
+.cloudflare-env.lock.json.lock.json.lock.json
+.cloudflare-env.lock.json.lock.json.lock.json.lock
+
+# Pi-hole関連
+.pihole/
+.pihole-env/
+.pihole-env.lock
+.pihole-env.lock.json
+.pihole-env.lock.json.lock
+.pihole-env.lock.json.lock.json
+.pihole-env.lock.json.lock.json.lock
+.pihole-env.lock.json.lock.json.lock.json
+.pihole-env.lock.json.lock.json.lock.json.lock
+
+# docker関連
+docker-compose.yml
+docker-compose.override.yml
+docker-compose.override.yml.lock
+docker-compose.override.yml.lock.json
+docker-compose.override.yml.lock.json.lock
+docker-compose.override.yml.lock.json.lock.json
+docker-compose.override.yml.lock.json.lock.json.lock
+docker-compose.override.yml.lock.json.lock.json.lock.json

@@ -1,0 +1,258 @@
+# 自宅サーバー構築プロジェクト ルール
+
+## プロジェクト概要
+
+**目的:** macOS OrbStack環境で、独自ドメインHTTPS対応のパブリック・プライベート混在型自宅サーバーを構築
+
+**実装期間:** 5-7日間（段階的実装）
+
+---
+
+## システムアーキテクチャ
+
+### アクセスゾーン
+
+| ゾーン | 経路 | 認証 |
+|--------|------|------|
+| パブリック | Cloudflare Tunnel → Docker Container | なし（誰でもアクセス可） |
+| プライベート | Tailscale VPN → Docker Container | Tailscale認証必須 |
+
+### サービス構成
+
+| ゾーン | サービス | ドメイン | ポート | 技術 | 用途 |
+|--------|----------|----------|--------|------|------|
+| パブリック | web-app1 | web1.example.com | 8081 | Nginx | メインサイト |
+| パブリック | web-app2 | web2.example.com | 8082 | Apache | サブサイト |
+| プライベート | web-app3 | web3.example.com | 8083 | Nginx | 管理画面 |
+| プライベート | Pi-hole | pihole.example.com | 8085 | Pi-hole | DNS管理 |
+
+---
+
+## ディレクトリ構造
+
+```
+~/homeserver/
+├── .cursorrules          # このファイル（プロジェクトルール）
+├── .tunnel-id            # Cloudflare TunnelのID
+├── .tailscale-info       # Tailscale接続情報
+├── .dns-backup.txt       # DNS設定バックアップ
+├── manage.sh             # 統合管理スクリプト
+├── web-app1/             # パブリックNginxサービス
+│   ├── docker-compose.yml
+│   ├── nginx.conf
+│   └── html/
+│       └── index.html
+├── web-app2/             # パブリックApacheサービス
+│   ├── docker-compose.yml
+│   └── htdocs/
+│       ├── index.html
+│       └── health.txt
+├── web-app3/             # プライベートNginxサービス
+│   ├── docker-compose.yml
+│   └── html/
+│       └── index.html
+├── cloudflare/           # Cloudflare Tunnel設定
+│   └── docker-compose.yml
+├── pihole/               # Pi-hole DNS/AdBlock
+│   ├── docker-compose.yml
+│   ├── etc-pihole/
+│   └── etc-dnsmasq.d/
+└── backups/              # バックアップ格納
+```
+
+---
+
+## 非機能要件
+
+### セキュリティ
+
+- **全通信HTTPS必須**: Cloudflare/Tailscale経由でTLS暗号化
+- **外部ポート開放禁止**: 全コンテナは`127.0.0.1`にのみバインド
+- **ゼロトラスト**: プライベートサービスはVPN認証必須
+- **セキュリティヘッダー**: X-Frame-Options, X-Content-Type-Options, X-XSS-Protection
+
+### 可用性
+
+- **自動復旧**: `restart: unless-stopped`で自動再起動
+- **ヘルスチェック**: 各サービスにヘルスエンドポイント
+- **ログ管理**: max-size: 10m, max-file: 3
+
+### 運用性
+
+- **統合管理**: `manage.sh`による一括制御
+- **自動起動**: macOS LaunchAgentで起動時自動実行
+- **エイリアス**: `hs`コマンドで簡単操作
+
+---
+
+## 実装フェーズ
+
+### Phase 1: Cloudflare Tunnel基盤構築（15分）
+1. Cloudflare認証（`cloudflared tunnel login`）
+2. トンネル作成（`cloudflared tunnel create homeserver-public`）
+3. DNSルーティング設定
+4. `~/.cloudflared/config.yml`作成
+
+### Phase 2: web-app1構築（20分）
+1. Docker Compose設定
+2. Nginx設定（Cloudflare Real IP対応）
+3. コンテンツ作成
+4. 起動確認
+
+### Phase 3: web-app2構築（15分）
+1. Docker Compose設定（Apache）
+2. コンテンツ作成
+3. 起動確認
+
+### Phase 4: Cloudflare Tunnel起動（10分）
+1. cloudflaredコンテナ起動
+2. 外部アクセス確認
+
+### Phase 5: Tailscale VPN環境構築（25分）
+1. Tailscale初期設定
+2. MagicDNS/HTTPS証明書有効化
+3. web-app3構築
+4. Tailscale Serve設定
+
+### Phase 6: Pi-hole構築とDNS統合（30分）
+1. Pi-hole Docker設定
+2. ローカルDNSレコード設定
+3. macOS DNS設定（dnsmasq経由）
+4. DNS解決テスト
+
+### Phase 7: 統合管理システム（20分）
+1. `manage.sh`スクリプト作成
+2. エイリアス設定
+3. 自動起動設定（LaunchAgent）
+
+### Phase 8: 最終確認と動作テスト（20分）
+1. 統合システムテスト
+2. 各アクセス方法確認
+3. スマートフォンテスト
+4. セキュリティ確認
+
+---
+
+## コーディング規約
+
+### Docker Compose
+
+```yaml
+# 必須設定
+version: '3.8'
+services:
+  サービス名:
+    container_name: 明示的に指定
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:PORT:80"  # 必ず127.0.0.1にバインド
+    environment:
+      - TZ=Asia/Tokyo
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+```
+
+### Nginx設定
+
+- `server_tokens off;`でバージョン非公開
+- Cloudflare Real IPヘッダー対応必須
+- セキュリティヘッダー追加必須
+- `/health`エンドポイント必須
+
+### シェルスクリプト
+
+- カラー出力対応
+- エラーハンドリング必須
+- 各操作の成功/失敗を明示的に表示
+
+---
+
+## 外部サービス依存
+
+### Cloudflare
+- アカウント必須
+- ドメイン管理（ネームサーバー変更済み）
+- Tunnel機能
+
+### Tailscale
+- アカウント必須
+- MagicDNS有効化
+- HTTPS証明書有効化
+
+---
+
+## 管理コマンド
+
+```bash
+# 基本操作
+hs start          # 全サービス開始
+hs stop           # 全サービス停止
+hs restart        # 全サービス再起動
+hs status         # 状態確認
+hs test           # 包括的テスト
+
+# ユーティリティ
+hs logs <service> # サービスログ確認
+hs backup         # 設定バックアップ
+```
+
+---
+
+## トラブルシューティング
+
+### サービス起動失敗
+```bash
+hs logs [service-name]
+cd ~/homeserver/[service-name]
+docker-compose down && docker-compose up -d
+```
+
+### 外部アクセス不可
+```bash
+hs logs cloudflare
+nslookup web1.example.com
+```
+
+### VPNアクセス不可
+```bash
+tailscale status
+sudo tailscale serve status
+sudo tailscale serve --bg --https=443 http://localhost:8083
+```
+
+---
+
+## 完成確認チェックリスト
+
+### パブリックサービス
+- [ ] web1.example.com HTTPS外部アクセス可
+- [ ] web2.example.com HTTPS外部アクセス可
+- [ ] SSL証明書エラーなし
+- [ ] モバイル回線からアクセス可
+
+### プライベートサービス
+- [ ] web3.example.com VPN経由アクセス可
+- [ ] 外部からの直接アクセス不可
+- [ ] HTTPS証明書有効
+- [ ] Tailscaleアプリからアクセス可
+
+### DNS・Pi-hole
+- [ ] Pi-hole正常稼働
+- [ ] ローカルDNS解決機能
+- [ ] 広告ブロック有効
+- [ ] macOS DNS設定完了
+
+### 統合管理
+- [ ] manage.sh正常動作
+- [ ] 全サービス一括制御可
+- [ ] 状態確認・テスト機能動作
+- [ ] 自動起動設定完了
+
+### セキュリティ
+- [ ] 全通信HTTPS
+- [ ] 外部ポート開放なし
+- [ ] プライベートサービスVPN認証必須
+- [ ] ログ適切に管理
