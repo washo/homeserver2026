@@ -1,0 +1,96 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Web App 3 - Private Admin</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
+            color: #e0e0e0;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0;
+            padding: 20px;
+        }
+        .container {
+            max-width: 900px;
+            background: rgba(255, 255, 255, 0.05);
+            padding: 50px;
+            border-radius: 20px;
+            backdrop-filter: blur(15px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+        .status-badge {
+            background: #dc3545;
+            color: white;
+            padding: 10px 25px;
+            border-radius: 25px;
+            font-weight: bold;
+            display: inline-block;
+            margin-bottom: 25px;
+            animation: pulse 2s infinite;
+        }
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+        .lock-icon { font-size: 4em; text-align: center; margin-bottom: 20px; }
+        h1 { font-size: 3em; margin: 20px 0; text-align: center; }
+        .info-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 25px;
+            margin: 30px 0;
+        }
+        .info-card {
+            background: rgba(52, 152, 219, 0.15);
+            padding: 25px;
+            border-radius: 12px;
+            border-left: 4px solid #3498db;
+        }
+        .info-card h3 { color: #3498db; margin-bottom: 15px; }
+        .warning-box {
+            background: rgba(231, 76, 60, 0.15);
+            padding: 25px;
+            border-radius: 10px;
+            margin-top: 30px;
+            border-left: 4px solid #e74c3c;
+        }
+        .warning-box h3 { color: #e74c3c; margin-bottom: 15px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="lock-icon">🔐</div>
+        <span class="status-badge">PRIVATE ACCESS ONLY</span>
+        <h1>Web Application 3</h1>
+        <p style="text-align: center; font-size: 1.2em;">
+            管理者専用ダッシュボード - Tailscale VPN経由でのみアクセス可能
+        </p>
+        <div class="info-grid">
+            <div class="info-card">
+                <h3>🌐 アクセス情報</h3>
+                <p><strong>ドメイン:</strong> web3.washo3.com</p>
+                <p><strong>プロトコル:</strong> HTTPS</p>
+            </div>
+            <div class="info-card">
+                <h3>🔒 セキュリティ</h3>
+                <p><strong>VPN:</strong> WireGuard</p>
+                <p><strong>認証:</strong> デバイス単位</p>
+            </div>
+            <div class="info-card">
+                <h3>🛡️ 保護機能</h3>
+                <p><strong>外部遮断:</strong> インターネット直接アクセス不可</p>
+            </div>
+        </div>
+        <div class="warning-box">
+            <h3>⚠️ セキュリティ警告</h3>
+            <p>このページはTailscale VPN経由でのみアクセス可能です。</p>
+        </div>
+    </div>
+</body>
+</html>

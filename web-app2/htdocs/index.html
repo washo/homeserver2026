@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Web App 2 - Apache Server</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            color: white;
+            min-height: 100vh;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0;
+            padding: 20px;
+        }
+        .container {
+            max-width: 800px;
+            background: rgba(255, 255, 255, 0.1);
+            padding: 50px;
+            border-radius: 20px;
+            backdrop-filter: blur(15px);
+            text-align: center;
+        }
+        .status-badge {
+            background: #ff6b6b;
+            color: white;
+            padding: 10px 20px;
+            border-radius: 25px;
+            font-weight: bold;
+        }
+        .server-badge {
+            background: #4ecdc4;
+            color: white;
+            padding: 5px 15px;
+            border-radius: 15px;
+            font-size: 0.9em;
+            margin-left: 10px;
+        }
+        h1 { font-size: 3em; margin: 20px 0; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <span class="status-badge">✅ PUBLIC ACCESS</span>
+        <span class="server-badge">Apache HTTP Server</span>
+        <h1>Web Application 2</h1>
+        <p>Apache HTTPd上で動作するパブリックサービス</p>
+        <p>ドメイン: web2.washo3.com</p>
+    </div>
+</body>
+</html>

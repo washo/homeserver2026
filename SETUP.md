@@ -23,12 +23,12 @@ tailscale version
 ### 外部サービス準備
 
 **必要なアカウント:**
-- Cloudflareアカウント + ドメイン（example.com）
+- Cloudflareアカウント + ドメイン（washo3.com）
 - Tailscaleアカウント
 
 **DNS設定:**
 - ドメインのネームサーバーをCloudflareに変更
-- DNS反映確認：`nslookup -type=NS example.com`
+- DNS反映確認：`nslookup -type=NS washo3.com`
 
 ---
 
@@ -49,8 +49,8 @@ cloudflared tunnel create homeserver-public
 TUNNEL_ID=$(cloudflared tunnel list | grep homeserver-public | awk '{print $1}')
 echo $TUNNEL_ID > ~/homeserver/.tunnel-id
 
-cloudflared tunnel route dns homeserver-public web1.example.com
-cloudflared tunnel route dns homeserver-public web2.example.com
+cloudflared tunnel route dns homeserver-public web1.washo3.com
+cloudflared tunnel route dns homeserver-public web2.washo3.com
 ```
 
 ### 1-3: トンネル設定ファイル
@@ -62,9 +62,9 @@ tunnel: $(cat ~/homeserver/.tunnel-id)
 credentials-file: ${HOME}/.cloudflared/$(cat ~/homeserver/.tunnel-id).json
 
 ingress:
-  - hostname: web1.example.com
+  - hostname: web1.washo3.com
     service: http://localhost:8081
-  - hostname: web2.example.com
+  - hostname: web2.washo3.com
     service: http://localhost:8082
   - service: http_status:404
 
@@ -149,7 +149,7 @@ http {
     
     server {
         listen 80;
-        server_name web1.example.com localhost;
+        server_name web1.washo3.com localhost;
         root /usr/share/nginx/html;
         index index.html;
         
@@ -233,7 +233,7 @@ cat > html/index.html << 'EOF'
         <div class="info-grid">
             <div class="info-card">
                 <h3>🌐 アクセス情報</h3>
-                <p>ドメイン: web1.example.com</p>
+                <p>ドメイン: web1.washo3.com</p>
                 <p>プロトコル: HTTPS</p>
             </div>
             <div class="info-card">
@@ -405,8 +405,8 @@ EOF
 docker-compose up -d
 docker-compose logs -f  # 「Connection registered」確認後 Ctrl+C
 
-curl -I https://web1.example.com
-curl -I https://web2.example.com
+curl -I https://web1.washo3.com
+curl -I https://web2.washo3.com
 ```
 
 ---
@@ -550,7 +550,7 @@ cat > html/index.html << 'EOF'
         <div class="info-grid">
             <div class="info-card">
                 <h3>🌐 アクセス情報</h3>
-                <p><strong>ドメイン:</strong> web3.example.com</p>
+                <p><strong>ドメイン:</strong> web3.washo3.com</p>
                 <p><strong>プロトコル:</strong> HTTPS</p>
             </div>
             <div class="info-card">
@@ -607,7 +607,7 @@ services:
       WEBPASSWORD: 'ChangeThisSecurePassword123!'
       FTLCONF_LOCAL_IPV4: '127.0.0.1'
       PIHOLE_DNS_: '1.1.1.1;8.8.8.8'
-      VIRTUAL_HOST: 'pihole.example.com'
+      VIRTUAL_HOST: 'pihole.washo3.com'
     volumes:
       - ./etc-pihole:/etc/pihole
       - ./etc-dnsmasq.d:/etc/dnsmasq.d
@@ -637,10 +637,10 @@ open http://localhost:8085/admin
 ### 6-3: ローカルDNSレコード設定
 
 Pi-hole管理画面（Local DNS → DNS Records）で追加:
-- `web1.example.com` → `127.0.0.1`
-- `web2.example.com` → `127.0.0.1`
-- `web3.example.com` → `<TAILSCALE_IP>`
-- `pihole.example.com` → `<TAILSCALE_IP>`
+- `web1.washo3.com` → `127.0.0.1`
+- `web2.washo3.com` → `127.0.0.1`
+- `web3.washo3.com` → `<TAILSCALE_IP>`
+- `pihole.washo3.com` → `<TAILSCALE_IP>`
 
 ### 6-4: Pi-holeのTailscale公開
 
@@ -827,8 +827,8 @@ hs status
 hs test
 
 # 外部アクセス確認
-curl -I https://web1.example.com
-curl -I https://web2.example.com
+curl -I https://web1.washo3.com
+curl -I https://web2.washo3.com
 
 # セキュリティ確認（外部ポートなし）
 sudo lsof -iTCP -sTCP:LISTEN -n -P | grep -v "127.0.0.1"
