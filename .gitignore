@@ -59,3 +59,26 @@ docker-compose.override.yml.lock.json.lock
 docker-compose.override.yml.lock.json.lock.json
 docker-compose.override.yml.lock.json.lock.json.lock
 docker-compose.override.yml.lock.json.lock.json.lock.json
+
+# Pi-hole データファイル（自動生成・更新されるもの）
+pihole/etc-pihole/gravity.db
+pihole/etc-pihole/gravity_old.db
+pihole/etc-pihole/pihole-FTL.db
+pihole/etc-pihole/pihole-FTL.db-shm
+pihole/etc-pihole/pihole-FTL.db-wal
+pihole/etc-pihole/dhcp.leases
+pihole/etc-pihole/versions
+
+# Pi-hole バックアップ（自動生成）
+pihole/etc-pihole/config_backups/
+pihole/etc-pihole/gravity_backups/
+pihole/etc-pihole/migration_backup/
+
+# Pi-hole キャッシュ（自動生成）
+pihole/etc-pihole/listsCache/
+
+# Pi-hole 機密情報
+pihole/etc-pihole/cli_pw
+pihole/etc-pihole/tls*.crt
+pihole/etc-pihole/tls*.pem
+pihole/etc-pihole/tls_ca.crt

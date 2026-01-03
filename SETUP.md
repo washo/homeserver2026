@@ -587,33 +587,59 @@ sudo tailscale serve status
 
 ### 6-1: Docker設定
 
+**重要変更点（移行時）:**
+- DNSポートを`0.0.0.0:53`に変更（ローカルネットワーク全体でアクセス可能）
+- CloudflaredをDoH（DNS over HTTPS）アップストリームとして統合
+- Webポートを`8053`に変更
+
 ```bash
 cd ~/homeserver/pihole
 
 cat > docker-compose.yml << 'EOF'
-version: '3.8'
+version: "3.8"
 
 services:
+  cloudflared:
+    container_name: cloudflared
+    image: cloudflare/cloudflared:latest
+    command: >
+      proxy-dns
+      --address 0.0.0.0
+      --port 5053
+      --upstream https://1.1.1.1/dns-query
+      --upstream https://1.0.0.1/dns-query
+    restart: unless-stopped
+    networks:
+      - dnsnet
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
   pihole:
     container_name: pihole
     image: pihole/pihole:latest
     restart: unless-stopped
     ports:
-      - "127.0.0.1:5353:53/tcp"
-      - "127.0.0.1:5353:53/udp"
-      - "127.0.0.1:8085:80/tcp"
+      - "0.0.0.0:53:53/tcp"
+      - "0.0.0.0:53:53/udp"
+      - "8053:80/tcp"
     environment:
-      TZ: 'Asia/Tokyo'
-      WEBPASSWORD: 'ChangeThisSecurePassword123!'
-      FTLCONF_LOCAL_IPV4: '127.0.0.1'
-      PIHOLE_DNS_: '1.1.1.1;8.8.8.8'
-      VIRTUAL_HOST: 'pihole.washo3.com'
+      TZ: "Asia/Tokyo"
+      DNSMASQ_LISTENING: "all"
+      FTLCONF_DNS_UPSTREAMS: "cloudflared#5053"
+      FTLCONF_LOCAL_NETWORK: "192.168.1.0/24"
+      FTLCONF_webserver_api_password: "ChangeThisSecurePassword123!"
+      FTLCONF_LOCAL_IPV4: "127.0.0.1"
+      VIRTUAL_HOST: "pihole.washo3.com"
     volumes:
       - ./etc-pihole:/etc/pihole
       - ./etc-dnsmasq.d:/etc/dnsmasq.d
-    dns:
-      - 1.1.1.1
-      - 8.8.8.8
+    depends_on:
+      - cloudflared
+    networks:
+      - dnsnet
     logging:
       driver: "json-file"
       options:
@@ -621,8 +647,19 @@ services:
         max-file: "3"
 
 networks:
-  default:
-    name: pihole-network
+  dnsnet:
+    driver: bridge
+EOF
+```
+
+### 6-1-2: カスタムdnsmasq設定
+
+```bash
+cat > etc-dnsmasq.d/99-custom.conf << 'EOF'
+strict-order
+localnet=192.168.1.0/24
+server=/168.192.in-addr.arpa/192.168.1.1
+listen-address=0.0.0.0
 EOF
 ```
 
@@ -631,8 +668,10 @@ EOF
 ```bash
 docker-compose up -d
 docker-compose logs -f  # 「FTL started!」確認後 Ctrl+C
-open http://localhost:8085/admin
+open http://localhost:8053/admin
 ```
+
+**注意:** DNSポート53は特権ポートのため、macOSでは`sudo`が必要な場合があります。OrbStack環境では通常問題ありませんが、エラーが出る場合は権限を確認してください。
 
 ### 6-3: ローカルDNSレコード設定
 
@@ -645,24 +684,44 @@ Pi-hole管理画面（Local DNS → DNS Records）で追加:
 ### 6-4: Pi-holeのTailscale公開
 
 ```bash
-sudo tailscale serve --bg --https=8085 http://localhost:8085
+sudo tailscale serve --bg --https=8085 http://localhost:8053
 ```
 
 ### 6-5: macOS DNS設定
 
+**変更点:** Pi-holeが直接`0.0.0.0:53`でリスニングしているため、macOSのDNS設定を直接Pi-holeを指すように変更。
+
 ```bash
+# 現在のDNS設定をバックアップ
 networksetup -getdnsservers Wi-Fi > ~/homeserver/.dns-backup.txt
+
+# Pi-holeコンテナのIPアドレスを取得（OrbStack環境）
+PIHOLE_IP=$(docker inspect pihole | grep -i "ipaddress" | head -1 | awk '{print $2}' | tr -d '",')
+
+# macOSのDNS設定をPi-holeに変更
+sudo networksetup -setdnsservers Wi-Fi $PIHOLE_IP 8.8.8.8
+
+# DNSキャッシュをクリア
+sudo dscacheutil -flushcache
+sudo killall -HUP mDNSResponder
+
+# 動作確認
+dig @$PIHOLE_IP google.com
+```
+
+**代替案（dnsmasq経由）:**
+ローカルでdnsmasqを経由させたい場合：
+
+```bash
 brew install dnsmasq
 
 cat > /usr/local/etc/dnsmasq.conf << 'EOF'
-server=127.0.0.1#5353
+server=127.0.0.1#53
 cache-size=1000
 EOF
 
 sudo brew services start dnsmasq
 sudo networksetup -setdnsservers Wi-Fi 127.0.0.1 8.8.8.8
-sudo dscacheutil -flushcache
-sudo killall -HUP mDNSResponder
 ```
 
 ---
@@ -717,7 +776,7 @@ case "$1" in
         start_service "pihole"
         print_info "Configuring Tailscale Serve..."
         sudo tailscale serve --bg --https=443 http://localhost:8083
-        sudo tailscale serve --bg --https=8085 http://localhost:8085
+        sudo tailscale serve --bg --https=8085 http://localhost:8053
         print_success "All services started"
         ;;
     stop)
@@ -741,7 +800,7 @@ case "$1" in
         docker ps --format "table {{.Names}}\t{{.Status}}\t{{.Ports}}" | grep -E "web-app|pihole|cloudflared"
         echo ""
         echo -e "${BLUE}🏠 Local Tests:${NC}"
-        for port in 8081 8082 8083 8085; do
+        for port in 8081 8082 8083 8053; do
             curl -s -o /dev/null -w "localhost:$port: HTTP %{http_code}\n" http://localhost:$port 2>/dev/null || echo "localhost:$port: Failed"
         done
         echo ""
@@ -751,7 +810,7 @@ case "$1" in
     test)
         print_header "System Test"
         RUNNING=$(docker ps --format "{{.Names}}" | grep -E "web-app|pihole|cloudflared" | wc -l)
-        [ "$RUNNING" -ge 5 ] && print_success "All containers running ($RUNNING/5)" || print_error "Some down ($RUNNING/5)"
+        [ "$RUNNING" -ge 6 ] && print_success "All containers running ($RUNNING/6)" || print_error "Some down ($RUNNING/6)"
         ;;
     logs)
         [ -z "$2" ] && echo "Usage: $0 logs <service>" && exit 1
