@@ -1,0 +1,22 @@
+version: '3.8'
+
+services:
+  web-app2:
+    image: httpd:alpine
+    container_name: web-app2
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:8082:80"
+    volumes:
+      - ./htdocs:/usr/local/apache2/htdocs:ro
+    environment:
+      - TZ=Asia/Tokyo
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+networks:
+  default:
+    name: web-app2-network

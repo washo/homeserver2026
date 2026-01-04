@@ -51,8 +51,9 @@ Desktop.ini
 .pihole-env.lock.json.lock.json.lock.json.lock
 
 # docker関連
-docker-compose.yml
 docker-compose.override.yml
+# docker-compose.ymlは管理対象にする
+!docker-compose.yml
 docker-compose.override.yml.lock
 docker-compose.override.yml.lock.json
 docker-compose.override.yml.lock.json.lock

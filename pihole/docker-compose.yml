@@ -1,0 +1,53 @@
+version: "3.8"
+
+services:
+  cloudflared:
+    container_name: cloudflared
+    image: cloudflare/cloudflared:latest
+    command: >
+      proxy-dns
+      --address 0.0.0.0
+      --port 5053
+      --upstream https://1.1.1.1/dns-query
+      --upstream https://1.0.0.1/dns-query
+    restart: unless-stopped
+    networks:
+      - dnsnet
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  pihole:
+    container_name: pihole
+    image: pihole/pihole:latest
+    restart: unless-stopped
+    ports:
+      - "0.0.0.0:53:53/tcp"
+      - "0.0.0.0:53:53/udp"
+      - "8053:80/tcp"
+    environment:
+      TZ: "Asia/Tokyo"
+      DNSMASQ_LISTENING: "all"
+      FTLCONF_DNS_UPSTREAMS: "cloudflared#5053"
+      FTLCONF_LOCAL_NETWORK: "192.168.1.0/24"
+      FTLCONF_webserver_api_password: "Wshy1965"
+      FTLCONF_LOCAL_IPV4: "127.0.0.1"
+      VIRTUAL_HOST: "pihole.washo3.com"
+    volumes:
+      - ./etc-pihole:/etc/pihole
+      - ./etc-dnsmasq.d:/etc/dnsmasq.d
+    depends_on:
+      - cloudflared
+    networks:
+      - dnsnet
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+networks:
+  dnsnet:
+    driver: bridge
