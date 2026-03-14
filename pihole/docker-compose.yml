@@ -1,16 +1,12 @@
 version: "3.8"
 
 services:
-  cloudflared:
-    container_name: cloudflared
-    image: cloudflare/cloudflared:latest
-    command: >
-      proxy-dns
-      --address 0.0.0.0
-      --port 5053
-      --upstream https://1.1.1.1/dns-query
-      --upstream https://1.0.0.1/dns-query
+  dnscrypt-proxy:
+    container_name: dnscrypt-proxy
+    image: klutchell/dnscrypt-proxy:latest
     restart: unless-stopped
+    volumes:
+      - ./dnscrypt-proxy:/config:ro
     networks:
       - dnsnet
     logging:
@@ -24,13 +20,13 @@ services:
     image: pihole/pihole:latest
     restart: unless-stopped
     ports:
-      - "0.0.0.0:53:53/tcp"
-      - "0.0.0.0:53:53/udp"
-      - "8053:80/tcp"
+      - "127.0.0.1:53:53/tcp"
+      - "127.0.0.1:53:53/udp"
+      - "127.0.0.1:8053:80/tcp"
     environment:
       TZ: "Asia/Tokyo"
       DNSMASQ_LISTENING: "all"
-      FTLCONF_DNS_UPSTREAMS: "cloudflared#5053"
+      FTLCONF_DNS_UPSTREAMS: "dnscrypt-proxy#5053"
       FTLCONF_LOCAL_NETWORK: "192.168.1.0/24"
       FTLCONF_webserver_api_password: "Wshy1965"
       FTLCONF_LOCAL_IPV4: "127.0.0.1"
@@ -39,7 +35,7 @@ services:
       - ./etc-pihole:/etc/pihole
       - ./etc-dnsmasq.d:/etc/dnsmasq.d
     depends_on:
-      - cloudflared
+      - dnscrypt-proxy
     networks:
       - dnsnet
     logging:

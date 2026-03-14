@@ -1,7 +1,7 @@
-# Pi-hole configuration file (v6.4.1)
+# Pi-hole configuration file (v6.5)
 # Encoding: UTF-8
 # This file is managed by pihole-FTL
-# Last updated on 2026-01-03 19:59:32 JST
+# Last updated on 2026-03-14 14:28:03 JST
 
 [dns]
   # Upstream DNS Servers to be used by Pi-hole. If this is not set, Pi-hole will not
@@ -12,7 +12,7 @@
   # Allowed values are:
   #     Array of IP addresses and/or hostnames, optionally with a port (#...)
   upstreams = [
-    "cloudflared#5053"
+    "dnscrypt-proxy#5053"
   ] ### CHANGED (env), default = []
 
   # Use this option to control deep CNAME inspection. Disabling it might be beneficial
@@ -375,6 +375,14 @@
     #     A positive integer value in seconds, or zero to disable caching of upstream
     #     blocked queries
     upstreamBlockedTTL = 86400
+
+    # This is dnsmasq's --cache-rr option, which allows you to define which DNS record
+    # types should be cached by PiHole. This option can take a comma-separated list of
+    # RR-types as input. The default value ANY caches all record types.
+    #
+    # Allowed values are:
+    #     Valid DNS record types in the following form: <rrtype>[,<rrtype>...]
+    rrtype = "ANY"
 
   [dns.blocking]
     # Should FTL block queries?
@@ -833,6 +841,19 @@
   #     true or false
   useWAL = true
 
+  # Should FTL force the use of disk storage for the history database? By default, FTL
+  # uses an in-memory database for much improved performance when browsing the history
+  # from the dashboard. However, on systems with very limited RAM and only occasional
+  # usage of the web interface, it may be useful to force the use of disk storage
+  # instead of holding everything in memory.
+  #
+  # Note that using disk storage *will* reduce performance, especially on systems with
+  # slow storage media (e.g., SD cards).
+  #
+  # Allowed values are:
+  #     true or false
+  forceDisk = false
+
   [database.network]
     # Should FTL analyze the local ARP cache? When disabled, client identification and the
     # network table will stop working reliably.
@@ -969,7 +990,7 @@
     "X-XSS-Protection: 0",
     "X-Content-Type-Options: nosniff",
     "Referrer-Policy: strict-origin-when-cross-origin"
-  ]
+  ] ### CHANGED, default = [ "X-DNS-Prefetch-Control: off", "Content-Security-Policy: default-src 'none'; connect-src 'self'; font-src 'self'; frame-ancestors 'none'; img-src 'self'; manifest-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'", "X-Frame-Options: DENY", "X-XSS-Protection: 0", "X-Content-Type-Options: nosniff", "Referrer-Policy: strict-origin-when-cross-origin" ]
 
   # Should the web server serve all files in webserver.paths.webroot directory?
   #
@@ -1271,6 +1292,13 @@
   #     Any FTL database
   database = "/etc/pihole/pihole-FTL.db"
 
+  # The location of FTL's short-term temporary database (only used when
+  # database.forceDisk is true)
+  #
+  # Allowed values are:
+  #     Any FTL database
+  tmp_db = "/etc/pihole/pihole-tmp.db"
+
   # The location of Pi-hole's gravity database
   #
   # Allowed values are:
@@ -1393,6 +1421,9 @@
   #
   # Use this option with extra care.
   #
+  # Example: [ "address=/example.com/192.168.0.1", "address=/example.org/192.168.0.2",
+  # "address=/example.net/192.168.0.3" ]
+  #
   # Allowed values are:
   #     Array of valid dnsmasq config line options
   dnsmasq_lines = []
@@ -1442,6 +1473,19 @@
   # Allowed values are:
   #     true or false
   hide_dnsmasq_warn = false
+
+  # Should FTL hide network connection errors?
+  #
+  # By default, FTL reports network connection errors (e.g., Connection prematurely
+  # closed by remote server) to the FTL log file. These warnings can be useful to
+  # identify intermittent network problems or general problem with upstream servers.
+  # However, in some setups, these warnings may be expected (e.g. due to low-quality
+  # Internet connectivity) and cannot be fixed. Enabling this setting will hide all
+  # connection warnings.
+  #
+  # Allowed values are:
+  #     true or false
+  hide_connection_error = false
 
   [misc.check]
     # Pi-hole is very lightweight on resources. Nevertheless, this does not mean that you
@@ -1698,7 +1742,7 @@
   all = false
 
 # Configuration statistics:
-# 162 total entries out of which 157 entries are default
-# --> 5 entries are modified
+# 166 total entries out of which 160 entries are default
+# --> 6 entries are modified
 # 1 entry is forced through environment:
 #   - dns.upstreams

@@ -1,0 +1,34 @@
+# Pi-hole アップストリーム用（Cloudflare DoH）
+# https://github.com/DNSCrypt/dnscrypt-proxy/wiki/Configuration
+
+listen_addresses = ['0.0.0.0:5053']
+max_clients = 250
+
+ipv4_servers = true
+ipv6_servers = false
+dnscrypt_servers = false
+doh_servers = true
+odoh_servers = false
+
+require_dnssec = false
+require_nolog = true
+require_nofilter = true
+
+disabled_server_names = []
+
+# Cloudflare DoH（1.1.1.1 / 1.0.0.1）
+server_names = ['cloudflare']
+
+force_tcp = false
+bootstrap_resolvers = ['9.9.9.11:53', '8.8.8.8:53']
+
+log_level = 2
+log_files_max_size = 10
+log_files_max_age = 7
+log_files_max_backups = 1
+cert_refresh_delay = 240
+
+[sources.'public-resolvers']
+urls = ['https://raw.githubusercontent.com/DNSCrypt/dnscrypt-resolvers/master/v3/public-resolvers.md', 'https://download.dnscrypt.info/resolvers-list/v3/public-resolvers.md']
+minisign_key = 'RWQf6LRCGA9i53mlYecO4IzT51TGPpvWucNSCh1CBM0QTaLn73Y7GFO3'
+cache_file = 'public-resolvers.md'
